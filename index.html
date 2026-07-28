@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>O'qish Daftari</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg:#15141a;
+  --bg-alt:#1d1c24;
+  --paper:#efe9dc;
+  --ink-dim:#9a95a6;
+  --ink-faint:#615c6e;
+  --flame:#e8a33d;
+  --flame-hot:#f6cf6b;
+  --ember:#c9622b;
+  --sage:#7fa583;
+  --line: rgba(239,233,220,0.09);
+  --line-strong: rgba(239,233,220,0.16);
+  --radius: 14px;
+}
+
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+body{margin:0; background:transparent; color:var(--paper); font-family:'JetBrains Mono', monospace;}
+
+.wrap{
+  max-width:640px;
+  margin:0 auto;
+  background: radial-gradient(120% 140% at 20% -10%, #262330 0%, var(--bg) 55%);
+  border:1px solid var(--line-strong);
+  border-radius:20px;
+  overflow:hidden;
+  position:relative;
+}
+
+/* subtle paper grain / vignette */
+.wrap::before{
+  content:"";
+  position:absolute; inset:0;
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px);
+  pointer-events:none;
+}
+
+header{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:22px 26px 18px;
+  border-bottom:1px solid var(--line);
+}
+.brand{
+  display:flex; align-items:baseline; gap:10px;
+}
+.brand .mark{
+  font-family:'Fraunces', serif; font-weight:600; font-size:22px; letter-spacing:0.5px; color:var(--paper);
+}
+.brand .sub{ font-size:10.5px; color:var(--ink-faint); letter-spacing:2px; text-transform:uppercase;}
+.streak{
+  display:flex; align-items:center; gap:6px;
+  font-size:12px; color:var(--flame-hot);
+  padding:6px 12px;
+  border:1px solid rgba(232,163,61,0.35);
+  border-radius:999px;
+  background: rgba(232,163,61,0.06);
+}
+.streak .flame-ic{ font-size:13px; filter: drop-shadow(0 0 4px rgba(232,163,61,0.6)); animation: flicker 2.4s infinite ease-in-out;}
+@keyframes flicker{
+  0%,100%{ transform: scale(1) rotate(0deg); opacity:1;}
+  30%{ transform: scale(1.08) rotate(-2deg); opacity:0.92;}
+  60%{ transform: scale(0.96) rotate(2deg); opacity:1;}
+}
+
+/* TIMER SECTION */
+.timer-section{
+  padding:38px 26px 30px;
+  display:flex; flex-direction:column; align-items:center;
+  border-bottom:1px solid var(--line);
+  position:relative;
+}
+.dial{
+  width:220px; height:220px;
+  border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  position:relative;
+  margin-bottom:22px;
+}
+.dial svg{ position:absolute; inset:0; transform:rotate(-90deg); }
+.dial .track{ fill:none; stroke: var(--line-strong); stroke-width:2.5; }
+.dial .prog{ fill:none; stroke: url(#flameGrad); stroke-width:3; stroke-linecap:round; transition: stroke-dashoffset 1s linear; filter: drop-shadow(0 0 6px rgba(232,163,61,0.0));}
+.dial.active .prog{ filter: drop-shadow(0 0 8px rgba(232,163,61,0.65)); }
+.dial-inner{
+  text-align:center; z-index:2;
+}
+.dial-time{
+  font-family:'Fraunces', serif; font-weight:500; font-size:40px; color:var(--paper);
+  font-variant-numeric: tabular-nums; letter-spacing:0.5px;
+}
+.dial-label{
+  font-size:10px; letter-spacing:2px; color:var(--ink-faint); text-transform:uppercase; margin-top:6px;
+}
+.dial.active .dial-time{ color: var(--flame-hot); }
+
+.dial.active{
+  animation: pulseGlow 2.6s infinite ease-in-out;
+}
+@keyframes pulseGlow{
+  0%,100%{ box-shadow: 0 0 0 0 rgba(232,163,61,0); }
+  50%{ box-shadow: 0 0 32px 4px rgba(232,163,61,0.14); }
+}
+
+.go-btn{
+  font-family:'JetBrains Mono', monospace;
+  font-weight:600; font-size:13px; letter-spacing:1.5px; text-transform:uppercase;
+  padding:14px 34px;
+  border-radius:999px;
+  border:1px solid var(--flame);
+  background: linear-gradient(180deg, rgba(232,163,61,0.16), rgba(232,163,61,0.05));
+  color: var(--flame-hot);
+  cursor:pointer;
+  transition: all 0.2s ease;
+}
+.go-btn:hover{ background: linear-gradient(180deg, rgba(232,163,61,0.28), rgba(232,163,61,0.1)); transform: translateY(-1px); }
+.go-btn:active{ transform: translateY(0px) scale(0.98); }
+.go-btn.stop{
+  border-color: var(--ember);
+  color:#f1a679;
+  background: linear-gradient(180deg, rgba(201,98,43,0.2), rgba(201,98,43,0.05));
+}
+.go-btn.stop:hover{ background: linear-gradient(180deg, rgba(201,98,43,0.3), rgba(201,98,43,0.1)); }
+
+.book-title-row{
+  margin-top:16px; display:flex; gap:8px; align-items:center; opacity:0; max-height:0; overflow:hidden;
+  transition: opacity 0.3s ease, max-height 0.3s ease, margin 0.3s ease;
+}
+.book-title-row.show{ opacity:1; max-height:50px; margin-top:16px;}
+.book-title-row input{
+  font-family:'JetBrains Mono', monospace; font-size:12px;
+  background: var(--bg-alt); border:1px solid var(--line-strong); color:var(--paper);
+  border-radius:8px; padding:9px 12px; flex:1; outline:none;
+}
+.book-title-row input::placeholder{ color: var(--ink-faint); }
+.book-title-row input:focus{ border-color: var(--flame); }
+
+/* LEDGER STATS */
+.ledger{
+  padding:22px 26px;
+  border-bottom:1px solid var(--line);
+}
+.ledger-title{
+  font-size:10px; letter-spacing:2.5px; color:var(--ink-faint); text-transform:uppercase; margin-bottom:14px;
+}
+.stat-grid{
+  display:grid; grid-template-columns: repeat(4, 1fr); gap:0;
+  border:1px solid var(--line); border-radius:10px; overflow:hidden;
+}
+.stat-cell{
+  padding:14px 8px; text-align:center; border-right:1px solid var(--line);
+  background: var(--bg-alt);
+}
+.stat-cell:last-child{ border-right:none; }
+.stat-num{
+  font-family:'Fraunces', serif; font-weight:600; font-size:19px; color:var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+.stat-num.gold{ color: var(--flame-hot); }
+.stat-lbl{
+  font-size:9px; letter-spacing:1.2px; color:var(--ink-faint); text-transform:uppercase; margin-top:5px;
+}
+
+/* WEEK BARS */
+.week-section{
+  padding:22px 26px; border-bottom:1px solid var(--line);
+}
+.bars{
+  display:flex; align-items:flex-end; justify-content:space-between; height:90px; gap:8px; margin-top:14px;
+}
+.bar-col{ flex:1; display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; }
+.bar{
+  width:100%; max-width:34px; border-radius:5px 5px 3px 3px;
+  background: linear-gradient(180deg, var(--flame-hot), var(--ember));
+  height:2px;
+  transition: height 1.1s cubic-bezier(.2,.8,.2,1);
+  box-shadow: 0 0 10px rgba(232,163,61,0.25);
+}
+.bar.empty{ background: var(--line-strong); box-shadow:none; }
+.bar-day{ font-size:9.5px; color:var(--ink-faint); margin-top:8px; letter-spacing:0.5px;}
+.bar-min{ font-size:9px; color:var(--ink-dim); margin-top:2px;}
+
+/* BOOKS */
+.books-section{
+  padding:20px 26px; border-bottom:1px solid var(--line);
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+}
+.books-left{ display:flex; align-items:center; gap:12px;}
+.books-count{ font-family:'Fraunces', serif; font-size:26px; font-weight:600; color:var(--sage); }
+.books-txt{ font-size:11px; color:var(--ink-dim); line-height:1.5; }
+.books-txt b{ color:var(--paper); }
+.add-book-btn{
+  font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:0.5px;
+  padding:9px 16px; border-radius:8px; border:1px solid var(--sage); color:var(--sage);
+  background: rgba(127,165,131,0.08); cursor:pointer; white-space:nowrap;
+}
+.add-book-btn:hover{ background: rgba(127,165,131,0.16); }
+
+/* LOG */
+.log-section{ padding:20px 26px 26px; }
+.log-list{ display:flex; flex-direction:column; gap:9px; margin-top:12px; max-height:180px; overflow-y:auto; }
+.log-list::-webkit-scrollbar{ width:5px; }
+.log-list::-webkit-scrollbar-thumb{ background: var(--line-strong); border-radius:10px; }
+.log-row{
+  display:flex; align-items:center; gap:10px; font-size:11.5px; color:var(--ink-dim);
+  opacity:0; transform: translateY(4px); animation: rowIn 0.4s ease forwards;
+}
+@keyframes rowIn{ to{ opacity:1; transform:translateY(0);} }
+.log-row .dot{ color: var(--flame); }
+.log-row .d-date{ color: var(--ink-faint); min-width:78px; }
+.log-row .d-dur{ color: var(--paper); font-weight:500; }
+.log-row .d-book{ color: var(--sage); font-style:italic; }
+.empty-log{ font-size:11.5px; color:var(--ink-faint); font-style:italic; padding:6px 0;}
+
+footer{
+  padding:14px 26px 20px; text-align:center;
+  font-size:10px; letter-spacing:1.5px; color:var(--ink-faint); text-transform:uppercase;
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="mark">⁙ O'qish Daftari</span>
+    </div>
+    <div class="streak" id="streakBadge">
+      <span class="flame-ic">🔥</span>
+      <span id="streakNum">0</span>&nbsp;kun ketma-ket
+    </div>
+  </header>
+
+  <div class="timer-section">
+    <div class="dial" id="dial">
+      <svg viewBox="0 0 220 220">
+        <defs>
+          <linearGradient id="flameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f6cf6b"/>
+            <stop offset="100%" stop-color="#c9622b"/>
+          </linearGradient>
+        </defs>
+        <circle class="track" cx="110" cy="110" r="100"></circle>
+        <circle class="prog" id="progCircle" cx="110" cy="110" r="100" stroke-dasharray="628" stroke-dashoffset="628"></circle>
+      </svg>
+      <div class="dial-inner">
+        <div class="dial-time" id="timeDisplay">00:00:00</div>
+        <div class="dial-label" id="dialLabel">tayyor</div>
+      </div>
+    </div>
+    <button class="go-btn" id="goBtn">Boshlash</button>
+
+    <div class="book-title-row" id="bookRow">
+      <input type="text" id="bookInput" placeholder="Kitob nomi (ixtiyoriy)…" />
+    </div>
+  </div>
+
+  <div class="ledger">
+    <div class="ledger-title">Statistika</div>
+    <div class="stat-grid">
+      <div class="stat-cell">
+        <div class="stat-num" id="statToday">0s 0d</div>
+        <div class="stat-lbl">Bugun</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-num" id="statWeek">0s 0d</div>
+        <div class="stat-lbl">Bu hafta</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-num" id="statYear">0s 0d</div>
+        <div class="stat-lbl">Bu yil</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-num gold" id="statRecord">0s 0d</div>
+        <div class="stat-lbl">Rekord kun</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="week-section">
+    <div class="ledger-title">Haftalik jadval</div>
+    <div class="bars" id="barsWrap"></div>
+  </div>
+
+  <div class="books-section">
+    <div class="books-left">
+      <div class="books-count" id="booksYearCount">0</div>
+      <div class="books-txt">bu yil tugatilgan<br/><b id="booksAllTime">0</b> — jami barcha vaqtda</div>
+    </div>
+    <button class="add-book-btn" id="addBookBtn">+ Kitob tugatdim</button>
+  </div>
+
+  <div class="log-section">
+    <div class="ledger-title">So'nggi yozuvlar</div>
+    <div class="log-list" id="logList"></div>
+  </div>
+
+  <footer>intizom, motivatsiya emas</footer>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'reading-log-v1';
+  let data = { sessions: [], books: [], activeStart: null };
+  let tickInterval = null;
+
+  const goBtn = document.getElementById('goBtn');
+  const dial = document.getElementById('dial');
+  const timeDisplay = document.getElementById('timeDisplay');
+  const dialLabel = document.getElementById('dialLabel');
+  const progCircle = document.getElementById('progCircle');
+  const bookRow = document.getElementById('bookRow');
+  const bookInput = document.getElementById('bookInput');
+  const addBookBtn = document.getElementById('addBookBtn');
+  const logList = document.getElementById('logList');
+  const barsWrap = document.getElementById('barsWrap');
+  const CIRC = 628;
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function fmtHMS(totalSec){
+    const h = Math.floor(totalSec/3600);
+    const m = Math.floor((totalSec%3600)/60);
+    const s = Math.floor(totalSec%60);
+    return pad(h)+':'+pad(m)+':'+pad(s);
+  }
+  function fmtHM(totalSec){
+    const h = Math.floor(totalSec/3600);
+    const m = Math.round((totalSec%3600)/60);
+    if(h>0) return h+'s '+m+'d';
+    return m+'d';
+  }
+  function todayStr(d){
+    d = d || new Date();
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  }
+  function getMonday(d){
+    const dt = new Date(d);
+    const day = dt.getDay();
+    const diff = (day === 0 ? -6 : 1) - day;
+    dt.setDate(dt.getDate()+diff);
+    dt.setHours(0,0,0,0);
+    return dt;
+  }
+
+  async function loadData(){
+    try{
+      const res = await window.storage.get(STORAGE_KEY, false);
+      if(res && res.value){
+        const parsed = JSON.parse(res.value);
+        data = Object.assign({sessions:[],books:[],activeStart:null}, parsed);
+      }
+    }catch(e){
+      // key not found yet — start fresh
+      data = { sessions: [], books: [], activeStart: null };
+    }
+    render();
+    if(data.activeStart){
+      startTicking();
+    }
+  }
+
+  async function saveData(){
+    try{
+      await window.storage.set(STORAGE_KEY, JSON.stringify(data), false);
+    }catch(e){
+      console.error('Saqlashda xatolik:', e);
+    }
+  }
+
+  function currentElapsed(){
+    if(!data.activeStart) return 0;
+    return Math.floor((Date.now() - data.activeStart)/1000);
+  }
+
+  function updateDial(){
+    const elapsed = currentElapsed();
+    timeDisplay.textContent = fmtHMS(elapsed);
+    // progress ring loops every 30 min for visual motion
+    const loopSec = 1800;
+    const frac = (elapsed % loopSec) / loopSec;
+    const offset = CIRC - frac*CIRC;
+    progCircle.style.strokeDashoffset = data.activeStart ? offset : CIRC;
+  }
+
+  function startTicking(){
+    dial.classList.add('active');
+    dialLabel.textContent = "o'qilmoqda…";
+    goBtn.textContent = 'Tugatish';
+    goBtn.classList.add('stop');
+    bookRow.classList.add('show');
+    if(tickInterval) clearInterval(tickInterval);
+    tickInterval = setInterval(updateDial, 1000);
+    updateDial();
+  }
+
+  function stopTicking(){
+    dial.classList.remove('active');
+    dialLabel.textContent = 'tayyor';
+    goBtn.textContent = 'Boshlash';
+    goBtn.classList.remove('stop');
+    bookRow.classList.remove('show');
+    if(tickInterval) clearInterval(tickInterval);
+    tickInterval = null;
+    timeDisplay.textContent = '00:00:00';
+    progCircle.style.strokeDashoffset = CIRC;
+  }
+
+  goBtn.addEventListener('click', async function(){
+    if(!data.activeStart){
+      // START
+      data.activeStart = Date.now();
+      await saveData();
+      startTicking();
+    } else {
+      // STOP — log the session
+      const elapsedSec = currentElapsed();
+      if(elapsedSec >= 3){
+        const book = bookInput.value.trim();
+        data.sessions.push({
+          date: todayStr(),
+          start: data.activeStart,
+          seconds: elapsedSec,
+          book: book || null
+        });
+      }
+      data.activeStart = null;
+      bookInput.value = '';
+      await saveData();
+      stopTicking();
+      render();
+    }
+  });
+
+  addBookBtn.addEventListener('click', async function(){
+    const title = prompt("Qaysi kitobni tugatdingiz?", "");
+    if(title === null) return;
+    data.books.push({ date: todayStr(), title: title.trim() || 'Nomsiz kitob' });
+    await saveData();
+    render();
+  });
+
+  function computeStats(){
+    const now = new Date();
+    const todayKey = todayStr(now);
+    const monday = getMonday(now);
+    const year = now.getFullYear();
+
+    let today=0, week=0, yearSec=0;
+    const byDay = {};
+    data.sessions.forEach(s=>{
+      byDay[s.date] = (byDay[s.date]||0) + s.seconds;
+      if(s.date === todayKey) today += s.seconds;
+      const sd = new Date(s.date+'T00:00:00');
+      if(sd >= monday) week += s.seconds;
+      if(sd.getFullYear() === year) yearSec += s.seconds;
+    });
+
+    let record = 0;
+    Object.values(byDay).forEach(v=>{ if(v>record) record = v; });
+
+    // streak: consecutive days ending today or yesterday with >0 seconds
+    let streak = 0;
+    let cursor = new Date(now);
+    cursor.setHours(0,0,0,0);
+    // if no session today, streak can still count from yesterday backwards
+    let key = todayStr(cursor);
+    if(!byDay[key]){
+      cursor.setDate(cursor.getDate()-1);
+    }
+    while(true){
+      const k = todayStr(cursor);
+      if(byDay[k] && byDay[k] > 0){
+        streak++;
+        cursor.setDate(cursor.getDate()-1);
+      } else break;
+    }
+
+    const booksYear = data.books.filter(b=> new Date(b.date+'T00:00:00').getFullYear() === year).length;
+    const booksAll = data.books.length;
+
+    return { today, week, yearSec, record, streak, byDay, booksYear, booksAll };
+  }
+
+  function render(){
+    const stats = computeStats();
+
+    document.getElementById('statToday').textContent = fmtHM(stats.today);
+    document.getElementById('statWeek').textContent = fmtHM(stats.week);
+    document.getElementById('statYear').textContent = fmtHM(stats.yearSec);
+    document.getElementById('statRecord').textContent = fmtHM(stats.record);
+    document.getElementById('streakNum').textContent = stats.streak;
+    document.getElementById('booksYearCount').textContent = stats.booksYear;
+    document.getElementById('booksAllTime').textContent = stats.booksAll;
+
+    // week bars — last 7 days ending today, Mon label style
+    const dayNames = ['Ya','Du','Se','Ch','Pa','Ju','Sh'];
+    barsWrap.innerHTML = '';
+    const days = [];
+    for(let i=6;i>=0;i--){
+      const d = new Date();
+      d.setDate(d.getDate()-i);
+      days.push(d);
+    }
+    let maxSec = 1;
+    days.forEach(d=>{ const v = stats.byDay[todayStr(d)]||0; if(v>maxSec) maxSec=v; });
+
+    days.forEach((d,idx)=>{
+      const key = todayStr(d);
+      const sec = stats.byDay[key] || 0;
+      const pct = Math.max(sec/maxSec*100, sec>0?6:2);
+      const col = document.createElement('div');
+      col.className = 'bar-col';
+      const bar = document.createElement('div');
+      bar.className = 'bar' + (sec===0 ? ' empty':'');
+      col.appendChild(bar);
+      const lbl = document.createElement('div');
+      lbl.className = 'bar-day';
+      lbl.textContent = dayNames[d.getDay()];
+      col.appendChild(lbl);
+      const minLbl = document.createElement('div');
+      minLbl.className = 'bar-min';
+      minLbl.textContent = sec>0 ? Math.round(sec/60)+'d' : '—';
+      col.appendChild(minLbl);
+      barsWrap.appendChild(col);
+      requestAnimationFrame(()=>{
+        setTimeout(()=>{ bar.style.height = pct+'%'; }, 60*idx);
+      });
+    });
+
+    // log list — most recent 8 sessions
+    logList.innerHTML = '';
+    const recent = data.sessions.slice(-8).reverse();
+    if(recent.length === 0){
+      const p = document.createElement('div');
+      p.className = 'empty-log';
+      p.textContent = 'Hali yozuvlar yo\'q — Boshlash tugmasini bosing.';
+      logList.appendChild(p);
+    } else {
+      recent.forEach((s, idx)=>{
+        const row = document.createElement('div');
+        row.className = 'log-row';
+        row.style.animationDelay = (idx*0.05)+'s';
+        const dt = new Date(s.start);
+        const dateStr = pad(dt.getDate())+'-'+['Yan','Fev','Mar','Apr','May','Iyun','Iyul','Avg','Sen','Okt','Noy','Dek'][dt.getMonth()]+' '+pad(dt.getHours())+':'+pad(dt.getMinutes());
+        row.innerHTML = '<span class="dot">›</span><span class="d-date">'+dateStr+'</span><span class="d-dur">'+fmtHM(s.seconds)+'</span>' + (s.book ? '<span class="d-book">— '+escapeHtml(s.book)+'</span>' : '');
+        logList.appendChild(row);
+      });
+    }
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  loadData();
+})();
+</script>
+
+</body>
+</html>
